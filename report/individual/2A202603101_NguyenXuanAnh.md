@@ -14,19 +14,25 @@ Ghi **trước** khi chạy `scripts/pp_sweep.py`, rồi commit và push ngay (l
 
 | Cấu hình | Xóa | Thêm | Sửa | Chi phí |
 |---|---:|---:|---:|---:|
-| Gốc | | | | |
-| `best_config.json` | | | | |
+| Gốc | 42 | 10 | 9 | 27.1 |
+| `best_config.json` | 14 | 13 | 9 | 21.7 |
 
-- Tham số đã đổi trong `best_config.json`: ...
-- Kết quả leave-one-out (dán các dòng `scripts/pp_sweep.py` in ra): ...
-- Cấu hình có ổn định trên từng frame không? Vì sao tôi vẫn chọn (hoặc không chọn) nó: ...
+- Tham số đã đổi trong `best_config.json`: `score_thr` tăng từ 0.1 lên 0.4.
+- Kết quả leave-one-out (dán các dòng `scripts/pp_sweep.py` in ra):
+  ```text
+  Leave-one-out:
+    s03f49: cấu hình chọn {'score_thr': 0.3, 'min_points': 5} → 8.7 (tốt nhất có thể 7.4)
+    s04f24: cấu hình chọn {'score_thr': 0.4, 'min_points': 0} → 6.3 (tốt nhất có thể 6.3)
+    s05f13: cấu hình chọn {'score_thr': 0.4, 'min_points': 0} → 8.0 (tốt nhất có thể 7.9)
+  ```
+- Cấu hình có ổn định trên từng frame không? Vì sao tôi vẫn chọn (hoặc không chọn) nó: Cấu hình khá ổn định trên từng frame. Khi thử nghiệm leave-one-out, trên 2/3 frame (`s04f24` và `s05f13`), cấu hình chọn được đều trùng khớp với `score_thr=0.4` và đạt chi phí gần như tối ưu tuyệt đối (6.3 và 8.0 so với oracle 6.3 và 7.9). Riêng frame `s03f49` chọn `score_thr=0.3` nhưng chi phí ở `0.4` vẫn rất tốt (7.4, thấp hơn mức ban đầu 12.6 rất nhiều). Vì vậy cấu hình `score_thr=0.4` mang lại sự cân bằng tốt nhất giữa việc loại bỏ false positive và bảo toàn true positive.
 
 ## 3. Trước/sau (bước 8)
 
 ![so sánh](../../d14_2A202603101/compare/s03f49.jpg)
 
-- `scripts/pp_compare.py` báo giảm (hoặc tăng) ...% công sửa trên tập A.
-- Dự đoán ở mục 1 đúng hay sai? Giải thích bằng số box xóa/thêm/sửa: ...
+- `scripts/pp_compare.py` báo giảm 20% công sửa trên tập A (chi phí giảm từ 27.1 xuống 21.7).
+- Dự đoán ở mục 1 đúng hay sai? Giải thích bằng số box xóa/thêm/sửa: Dự đoán ở mục 1 là hoàn toàn chính xác. Việc tăng `score_thr` từ 0.1 lên 0.4 đã giúp giảm mạnh số box thừa phải xóa từ 42 xuống còn 14 box (giảm 28 thao tác xóa). Mặc dù số box cần thêm tăng nhẹ từ 10 lên 13 (+3 box do ngưỡng điểm cao hơn làm sót một số xe ở xa), nhưng trọng số xóa (0.3) nhân với 28 box giảm mang lại hiệu quả lớn hơn nhiều, giúp tổng chi phí sửa giảm từ 27.1 xuống 21.7 (tiết kiệm 20% công sức gán nhãn).
 
 ## 4. Tập B
 
@@ -34,9 +40,9 @@ Số đo từ `scripts/pp_prelabel.py --frames d14_2A202603101/frames_B.txt --co
 
 | Xóa | Thêm | Sửa | Chi phí |
 |---:|---:|---:|---:|
-| | | | |
+| 106 | 14 | 22 | 56.8 |
 
-- Loại box tốn công sửa nhất ở tập B: ...
+- Loại box tốn công sửa nhất ở tập B: Box cần xóa (chiếm số lượng lớn nhất với 106 box thừa, đóng góp 31.8 điểm vào tổng chi phí do mô hình vẫn bắt nhiều cụm điểm nhiễu lề đường/ở xa thành Cyclist và Car). Kế đến là box thêm (14 box với chi phí 14.0 điểm do trọng số thêm là 1.0) và box cần chỉnh sửa (22 box với chi phí 11.0 điểm do cần căn chỉnh lại góc yaw và kích thước).
 
 ## 5. Giới hạn
 
